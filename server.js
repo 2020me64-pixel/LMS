@@ -7,6 +7,9 @@ const { URL } = require("url");
 const DATA_FILE = path.join(__dirname, "data.json");
 const PUBLIC_DIR = path.join(__dirname, "public");
 const PORT = process.env.PORT || 3000;
+const MONGODB_URI = process.env.MONGODB_URI || "";
+const DOC_ID = "app";
+let mongoCol = null; // set once connected, when MONGODB_URI is provided
 
 /* ---------- password hashing ---------- */
 function hashPw(pw) {
@@ -27,11 +30,28 @@ function seedData() {
   const C = (sem, list) => list.map(x => ({ name: x[0], credits: x[1], grade: x[2], sem }));
   return {
     uni: { name: "UET Lahore — Student Practice Portal", tagline: "Learning Management System", logo: "" },
+    catalog: [
+      { name: "Programming Fundamentals", credits: 4 }, { name: "Calculus I", credits: 3 },
+      { name: "Discrete Mathematics", credits: 3 }, { name: "Object Oriented Programming", credits: 4 },
+      { name: "Data Structures", credits: 4 }, { name: "Linear Algebra", credits: 3 },
+      { name: "Database Systems", credits: 3 }, { name: "Computer Organization", credits: 3 },
+      { name: "Operating Systems", credits: 3 }, { name: "Computer Networks", credits: 3 },
+      { name: "Software Engineering", credits: 3 }, { name: "Artificial Intelligence", credits: 3 },
+      { name: "Web Engineering", credits: 3 }, { name: "Final Year Project", credits: 3 }
+    ],
     users: [
       { email: "2026me64@uet.edu.pk", pass: hashPw("dar@01*A"), role: "admin", name: "Registrar Office" },
       {
         email: "ali@uni.edu", pass: hashPw("student123"), role: "student", name: "Ali Raza",
         roll: "BSCS-22-014", program: "BS Computer Science", from: "2022", to: "2026",
+        timetable: [
+          { day: "Monday", time: "7:00 PM to 8:30 PM", course: "Final Year Project II", room: "Room 204" },
+          { day: "Tuesday", time: "7:00 PM to 8:30 PM", course: "Professional Practices", room: "Room 204" },
+          { day: "Wednesday", time: "7:00 PM to 8:30 PM", course: "Web Engineering", room: "Room 204" },
+          { day: "Thursday", time: "7:00 PM to 8:30 PM", course: "Final Year Project I", room: "Room 204" },
+          { day: "Friday", time: "7:00 PM to 8:30 PM", course: "Final Year Project II", room: "Room 204" },
+          { day: "Saturday", time: "7:00 PM to 8:30 PM", course: "Professional Practices", room: "Room 204" }
+        ],
         courses: [].concat(
           C("Fall 2022", [["Programming Fundamentals", 4, "A"], ["Calculus I", 3, "B+"]]),
           C("Spring 2023", [["Discrete Mathematics", 3, "A-"], ["Object Oriented Programming", 4, "A"]]),
@@ -46,14 +66,29 @@ function seedData() {
     ]
   };
 }
-function loadDb() {
+function loadDbFromFile() {
   if (!fs.existsSync(DATA_FILE)) { const d = seedData(); fs.writeFileSync(DATA_FILE, JSON.stringify(d, null, 2)); return d; }
   try { return JSON.parse(fs.readFileSync(DATA_FILE, "utf8")); }
   catch (e) { const d = seedData(); fs.writeFileSync(DATA_FILE, JSON.stringify(d, null, 2)); return d; }
 }
-function saveDb() { fs.writeFileSync(DATA_FILE, JSON.stringify(db, null, 2)); }
+async function loadDb() {
+  if (!MONGODB_URI) return loadDbFromFile();
+  const { MongoClient } = require("mongodb");
+  const client = new MongoClient(MONGODB_URI);
+  await client.connect();
+  mongoCol = client.db("lms").collection("state");
+  const doc = await mongoCol.findOne({ _id: DOC_ID });
+  if (doc) { const { _id, ...rest } = doc; return rest; }
+  const d = seedData();
+  await mongoCol.insertOne({ _id: DOC_ID, ...d });
+  return d;
+}
+async function saveDb() {
+  if (mongoCol) { await mongoCol.replaceOne({ _id: DOC_ID }, { _id: DOC_ID, ...db }, { upsert: true }); return; }
+  fs.writeFileSync(DATA_FILE, JSON.stringify(db, null, 2));
+}
 
-let db = loadDb();
+let db; // filled by start() below, before the server starts listening
 const sessions = new Map(); // token -> email
 
 function publicUser(u) {
@@ -137,7 +172,7 @@ route("POST", "/api/students", async (req, params, b) => {
   if (db.users.some(u => u.email === em)) return { status: 400, body: { error: "That email already has an account." } };
   if (!b.password || b.password.length < 6) return { status: 400, body: { error: "Password must be at least 6 characters." } };
   const rec = { email: em, pass: hashPw(b.password), role: "student", name: b.name, roll: b.roll || "", program: b.program || "", from: b.from || "", to: b.to || "", courses: [] };
-  db.users.push(rec); saveDb();
+  db.users.push(rec); await saveDb();
   return { status: 200, body: publicUser(rec) };
 });
 route("PUT", "/api/students/:email", async (req, params, b) => {
@@ -147,7 +182,8 @@ route("PUT", "/api/students/:email", async (req, params, b) => {
   if (!u) return { status: 404, body: { error: "Student not found." } };
   ["name", "roll", "program", "from", "to"].forEach(k => { if (k in b) u[k] = b[k]; });
   if (Array.isArray(b.courses)) u.courses = b.courses.map(c => ({ name: String(c.name || ""), credits: Number(c.credits) || 0, grade: c.grade || "F", sem: String(c.sem || "") }));
-  saveDb();
+  if (Array.isArray(b.timetable)) u.timetable = b.timetable.map(s => ({ day: String(s.day || "Monday"), time: String(s.time || ""), course: String(s.course || ""), room: String(s.room || "") }));
+  await saveDb();
   return { status: 200, body: publicUser(u) };
 });
 route("PUT", "/api/students/:email/password", async (req, params, b) => {
@@ -157,14 +193,14 @@ route("PUT", "/api/students/:email/password", async (req, params, b) => {
   if (!u) return { status: 404, body: { error: "Student not found." } };
   const p = b.password || "";
   if (p.length < 6) return { status: 400, body: { error: "Password must be at least 6 characters." } };
-  u.pass = hashPw(p); saveDb();
+  u.pass = hashPw(p); await saveDb();
   return { status: 200, body: { ok: true } };
 });
 route("DELETE", "/api/students/:email", async (req, params) => {
   requireAdmin(req);
   const em = decodeURIComponent(params.email).toLowerCase();
   db.users = db.users.filter(x => !(x.email === em && x.role === "student"));
-  saveDb();
+  await saveDb();
   return { status: 200, body: { ok: true } };
 });
 route("PUT", "/api/uni", async (req, params, b) => {
@@ -172,12 +208,34 @@ route("PUT", "/api/uni", async (req, params, b) => {
   if ("name" in b) db.uni.name = b.name;
   if ("tagline" in b) db.uni.tagline = b.tagline;
   if ("logo" in b) db.uni.logo = b.logo;
-  saveDb();
+  await saveDb();
   return { status: 200, body: db.uni };
+});
+route("GET", "/api/courses", async (req) => {
+  requireAdmin(req);
+  return { status: 200, body: db.catalog };
+});
+route("POST", "/api/courses", async (req, params, b) => {
+  requireAdmin(req);
+  const name = (b.name || "").trim();
+  const credits = Number(b.credits);
+  if (!name) return { status: 400, body: { error: "Enter a course name." } };
+  if (!(credits > 0 && credits <= 12)) return { status: 400, body: { error: "Credits must be a number between 0 and 12." } };
+  if (db.catalog.some(c => c.name.toLowerCase() === name.toLowerCase())) return { status: 400, body: { error: "That course is already in the catalog." } };
+  db.catalog.push({ name, credits });
+  await saveDb();
+  return { status: 200, body: db.catalog };
+});
+route("DELETE", "/api/courses/:name", async (req, params) => {
+  requireAdmin(req);
+  const name = decodeURIComponent(params.name).toLowerCase();
+  db.catalog = db.catalog.filter(c => c.name.toLowerCase() !== name);
+  await saveDb();
+  return { status: 200, body: db.catalog };
 });
 route("POST", "/api/reset", async (req) => {
   requireAdmin(req);
-  db = seedData(); saveDb(); sessions.clear();
+  db = seedData(); await saveDb(); sessions.clear();
   return { status: 200, body: { ok: true } };
 });
 
@@ -208,4 +266,9 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, () => console.log("LMS server running on port " + PORT));
+(async () => {
+  db = await loadDb();
+  if (!Array.isArray(db.catalog)) db.catalog = [];
+  db.users.forEach(u => { if (u.role === "student" && !Array.isArray(u.timetable)) u.timetable = []; });
+  server.listen(PORT, () => console.log("LMS server running on port " + PORT + (mongoCol ? " (using MongoDB)" : " (using local data.json)")));
+})().catch(e => { console.error("Failed to start:", e.message); process.exit(1); });
