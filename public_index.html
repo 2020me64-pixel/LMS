@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>University LMS (Practice)</title>
+<meta name="claude:search" content="A practice university LMS portal with a login page, a dark top bar, a grouped left sidebar menu and student pages such as offered subjects, current courses, timetable, fee challans and a DMC and graduation result card. An admin account adds students, edits grades and sets the university name and logo.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bar:#1c1c1c;--side:#f2f2f5;--head:#5b5aa8;--active:#7b7ab8;--blue:#337ab7;--red:#c9302c;--text:#333;--paper:#fff;--bg:#f5f5f7;--line:#dcdce3;--muted:#666;--field:#fff;--ok:#1f7a5a;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bar:#0b0b0d;--side:#1a2036;--head:#a9a8e6;--active:#4a4990;--blue:#6ab0f3;--red:#d9534f;--text:#e6e9f5;--paper:#141a2e;--bg:#0e1325;--line:#2d3552;--muted:#a3adc7;--field:#1b2543;--ok:#4cc39a}}
+:root[data-theme="dark"]{--bar:#0b0b0d;--side:#1a2036;--head:#a9a8e6;--active:#4a4990;--blue:#6ab0f3;--red:#d9534f;--text:#e6e9f5;--paper:#141a2e;--bg:#0e1325;--line:#2d3552;--muted:#a3adc7;--field:#1b2543;--ok:#4cc39a}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bar);z-index:40}
+h2{margin:0 0 10px;font-size:17px}
+button{font:inherit;cursor:pointer;border-radius:3px;padding:7px 14px}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+input,select{width:100%;padding:7px 9px;font:inherit;color:var(--text);background:var(--field);border:1px solid var(--line);border-radius:3px}
+label{display:block;font-size:13px;color:var(--muted);margin-top:10px}
+.blue{background:var(--blue);color:#fff;border:1px solid var(--blue)}
+.red{background:var(--red);color:#fff;border:1px solid var(--red)}
+.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+.dangerb{background:transparent;color:var(--red);border:1px solid var(--red)}
+.link{background:none;border:0;color:var(--blue);padding:4px 0}
+.msg{min-height:20px;margin:8px 0 0;color:var(--red);font-size:13px}.msg.ok{color:var(--ok)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.ham{background:none;border:1px solid var(--line);color:inherit;padding:4px 10px}
+/* login */
+.lbar{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--side);border-bottom:1px solid var(--line)}
+.lform{max-width:520px;margin:0 auto;padding:28px 16px 12px}
+.lform label{font-weight:bold;color:var(--text);font-size:15px;margin-top:18px}
+.lfoot{max-width:520px;margin:20px auto;padding:16px;background:var(--side);font-size:14px}
+.lfoot a{display:block;color:var(--blue);margin-bottom:8px;text-decoration:none}
+.demo{border:1px dashed var(--line);border-radius:4px;padding:10px 12px;margin-top:18px;font-size:13px;color:var(--muted)}.demo b{color:var(--text)}
+.logo{height:46px;width:auto;max-width:130px;background:#fff;padding:2px;border-radius:3px}
+.badge{width:46px;height:46px;border-radius:50%;background:#14264a;color:#fff;display:flex;align-items:center;justify-content:center;font:bold 20px Georgia,serif;flex:none}
+.brandrow{display:flex;align-items:center;gap:10px}.brandrow b{font-size:15px}
+/* shell */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background:var(--bar);color:#c8c8c8;display:flex;justify-content:space-between;align-items:center;min-height:38px;font-size:13px}
+.top nav{display:flex;overflow-x:auto}.top nav button{background:none;border:0;color:#c8c8c8;border-radius:0;padding:10px 12px;white-space:nowrap}
+.top nav button.on{background:#000;color:#fff;font-weight:bold}
+.top .ham{display:none;border-color:#444;color:#fff;margin-left:6px}
+.user{position:relative;padding-right:8px}.user>button{background:none;border:0;color:#ddd}
+.dd{position:absolute;right:6px;top:34px;background:var(--paper);border:1px solid var(--line);border-radius:4px;min-width:140px;z-index:50}
+.dd button{display:block;width:100%;background:none;border:0;color:var(--text);text-align:left}
+.shell{display:flex;align-items:flex-start}
+.side{width:240px;flex:none;background:var(--side);border-right:1px solid var(--line);min-height:calc(100vh - 38px);padding-bottom:20px}
+.side .sl{padding:14px 12px 8px;display:flex;justify-content:center}
+.side .sl img{max-width:200px;max-height:130px;background:#fff;padding:3px;border-radius:3px}
+.side .sl .badge{width:96px;height:96px;font-size:44px}
+.gh{padding:12px 10px 4px;font-weight:bold;color:var(--head);font-size:13px}
+.side a{display:block;padding:6px 10px 6px 20px;color:var(--text);text-decoration:none;font-size:13px}
+.side a.on{background:var(--active);color:#fff}.side a:hover:not(.on){background:rgba(120,120,180,.15)}
+.pw{margin-top:18px;text-align:center;font-size:12px;color:var(--muted)}
+main{flex:1;min-width:0;padding:12px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:3px;padding:16px;margin-bottom:14px}
+.hint{color:#1a1ad0;font-weight:bold;font-size:13px;margin:0 0 10px}
+@media (prefers-color-scheme: dark){.hint{color:#8ea0ff}}
+.note{color:var(--red);font-size:13px}
+.frm{display:grid;grid-template-columns:160px 1fr;gap:8px 10px;align-items:center}.frm label{margin:0;font-weight:bold}
+.tab{display:inline-block;border:1px solid var(--line);border-bottom:0;padding:7px 14px;margin-top:10px;background:var(--paper)}
+table.t{width:100%;border-collapse:collapse}
+.t th{background:var(--side);text-align:left;padding:8px 6px;font-size:13px;border-bottom:1px solid var(--line)}
+.t td{padding:8px 6px;border-bottom:1px solid var(--line)}
+.scroll{overflow-x:auto}
+.kv{display:grid;grid-template-columns:170px 1fr;gap:8px 12px}.kv b{color:var(--muted);font-weight:normal}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stats div{border:1px solid var(--line);padding:10px 12px;border-radius:4px}.stats b{display:block;font-size:22px}
+.course{display:grid;grid-template-columns:1fr 104px 64px 74px 34px;gap:6px;margin-top:6px;align-items:center}.course input,.course select{margin:0}
+.colhead{display:grid;grid-template-columns:1fr 104px 64px 74px 34px;gap:6px;font-size:12px;color:var(--muted)}
+.x{border:1px solid var(--line);background:none;color:var(--red);padding:6px 0}
+.logoBox{width:84px;height:84px;border:1px dashed var(--line);border-radius:4px;display:flex;align-items:center;justify-content:center;background:#fff;overflow:hidden;color:#666;font-size:12px}.logoBox img{max-width:100%;max-height:100%}
+/* DMC / result card (always paper style) */
+.card{background:#fff;color:#14264a;border:1px solid #cfd6e3;border-top:10px solid #14264a;padding:30px 32px}
+.card header{text-align:center;border-bottom:2px solid #14264a;padding-bottom:12px;margin-bottom:18px}
+.card h3{margin:0;font-size:24px}.card .doc{margin:4px 0 0;color:#5b6679;font-style:italic;font-size:16px}
+.cardLogo{display:block;max-height:74px;max-width:210px;margin:0 auto 8px}
+.who{display:grid;grid-template-columns:1fr 1fr;gap:10px 22px;margin-bottom:18px}.who span{display:block;font-size:12px;color:#5b6679}.who b{font-size:15px}
+.card table{width:100%;border-collapse:collapse;margin-bottom:18px}
+.card th,.card td{padding:7px 5px;border-bottom:1px solid #d3d9e6;text-align:left;background:none;color:#14264a}
+.card th{font-size:12px;color:#5b6679;font-weight:normal;border-bottom:2px solid #14264a}
+.n{text-align:right!important;width:74px;font-variant-numeric:tabular-nums}
+.result{display:grid;grid-template-columns:1.3fr 1fr 1.2fr;border:1px solid #14264a}
+.result div{padding:12px 14px;border-right:1px solid #14264a}.result div:last-child{border-right:0}
+.result b{display:block;font-size:22px}.result .cg b{font-size:36px;color:#1f7a5a;line-height:1.05}.result span{font-size:12px;color:#5b6679}
+.card footer{margin-top:18px;font-size:12px;color:#5b6679}.card footer p{margin:2px 0}
+@media (max-width:820px){
+  .top .ham{display:block}
+  .side{position:fixed;left:-260px;top:calc(38px + env(safe-area-inset-top,0px));bottom:0;overflow-y:auto;z-index:25;transition:left .2s;min-height:0}
+  body.open .side{left:0;box-shadow:0 0 0 100vmax rgba(0,0,0,.35)}
+  .frm,.kv{grid-template-columns:1fr}.grid2,.who{grid-template-columns:1fr}.stats{grid-template-columns:1fr}
+  .card{padding:20px 14px}.result{grid-template-columns:1fr}.result div{border-right:0;border-bottom:1px solid #14264a}
+  .course,.colhead{grid-template-columns:1fr 92px 54px 66px 32px}
+}
+@media (prefers-reduced-motion: reduce){.side{transition:none}}
+[hidden]{display:none!important}
+@media print{body{background:#fff}body::before{display:none}.noprint,.top,.side{display:none!important}main{padding:0}.panel{border:0;padding:0}.card{border:0;border-top:10px solid #14264a;padding:14px 0}@page{margin:14mm}}
+</style>
+</head>
+<body>
+
+<div id="login" hidden>
+  <div class="lbar"><div class="brandrow" id="lBrand"></div><span class="ham" aria-hidden="true">☰</span></div>
+  <div class="lform">
+    <label for="email" style="margin-top:0">Email</label><input id="email" type="email" autocomplete="username">
+    <label for="password">Password</label><input id="password" type="password" autocomplete="current-password">
+    <p class="msg" id="loginMsg" role="alert"></p>
+    <div class="actions" style="justify-content:space-between"><button id="loginBtn" class="blue">Log in</button><button class="link" data-act="reset">Reset Password</button></div>
+    <div class="demo"><b>Demo student login.</b> Student: ali@uni.edu / student123</div>
+  </div>
+  <div class="lfoot"><a href="#help" data-act="noop">LMS Help Center</a><a href="#news" data-act="noop">News</a><div>✉ lms@uni.edu</div><div style="margin-top:14px;color:var(--muted)" id="lCopy"></div><div style="margin-top:4px;color:var(--muted);font-size:12px">Practice portal built for personal use — not an official UET Lahore system.</div></div>
+</div>
+
+<div id="app" hidden>
+  <div class="top noprint">
+    <div style="display:flex;align-items:center"><button class="ham" data-act="side" aria-label="Open menu">☰</button><nav id="topnav" aria-label="Top menu"></nav></div>
+    <div class="user"><button data-act="menu" id="who" aria-haspopup="true"></button><div class="dd" id="dd" hidden><button data-act="logout">Log out</button></div></div>
+  </div>
+  <div class="shell"><aside class="side noprint" id="side"></aside><main id="main"></main></div>
+</div>
+
+<script>
+const GR={"A+":4,"A":4,"A-":3.67,"B+":3.33,"B":3,"B-":2.67,"C+":2.33,"C":2,"C-":1.67,"D+":1.33,"D":1,"F":0};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const TOKEN_KEY="lms:token";
+let db={uni:{name:"University",tagline:"",logo:""},users:[],catalog:[]},me=null,editing=null,view="",dmcSel="";
+const OFF={sem:"",sub:"",rows:[]};
+
+/* ---------- API client ---------- */
+async function api(path,opts){
+  opts=opts||{};
+  const headers=Object.assign({"Content-Type":"application/json"},opts.headers||{});
+  const token=localStorage.getItem(TOKEN_KEY);
+  if(token)headers.Authorization="Bearer "+token;
+  let r;
+  try{r=await fetch(path,Object.assign({},opts,{headers}))}
+  catch(e){throw new Error("Could not reach the server. Check your connection.")}
+  let data=null;try{data=await r.json()}catch(e){}
+  if(!r.ok)throw new Error((data&&data.error)||("Request failed ("+r.status+")"));
+  return data;
+}
+const find=e=>db.users.find(u=>u.email===e);
+const cur=()=>find(me);
+const isAdmin=()=>cur().role==="admin";
+function calc(cs){let p=0,c=0;cs.forEach(x=>{if(x.credits>0){p+=GR[x.grade]*x.credits;c+=x.credits}});return{cg:c?p/c:0,cr:c}}
+const klass=g=>g>=3.5?"First class with distinction":g>=3?"First class":g>=2.5?"Second class":g>=2?"Third class":"Below pass";
+const sems=u=>[...new Set(u.courses.map(c=>c.sem||"Unassigned"))];
+function debounce(fn,ms){let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms)}}
+
+/* ---------- session ---------- */
+async function loadSession(user){
+  me=user.email;
+  try{db.uni=await api("/api/uni")}catch(e){}
+  if(user.role==="admin"){
+    const list=await api("/api/students");
+    db.users=[user,...list];
+    try{db.catalog=await api("/api/courses")}catch(e){db.catalog=[]}
+  }else{
+    db.users=[user];
+  }
+}
+async function login(){
+  const email=$("#email").value.trim().toLowerCase(),password=$("#password").value,m=$("#loginMsg");
+  m.textContent="";
+  if(!email||!password)return m.textContent="Enter your email and password.";
+  try{
+    const data=await api("/api/login",{method:"POST",body:JSON.stringify({email,password})});
+    localStorage.setItem(TOKEN_KEY,data.token);
+    await loadSession(data.user);
+    $("#password").value="";
+    start();
+  }catch(e){m.textContent=e.message}
+}
+function start(){$("#login").hidden=true;$("#app").hidden=false;view=location.hash.slice(1);render()}
+function logout(){
+  api("/api/logout",{method:"POST"}).catch(()=>{});
+  localStorage.removeItem(TOKEN_KEY);
+  me=null;editing=null;db.users=[];
+  $("#app").hidden=true;$("#login").hidden=false;brandLogin();
+}
+const mark=()=>db.uni.logo?`<img class="logo" src="${db.uni.logo}" alt="">`:`<div class="badge" aria-hidden="true">${esc((db.uni.name||"U").trim().charAt(0).toUpperCase())}</div>`;
+function brandLogin(){
+  $("#lBrand").innerHTML=mark()+`<div><b>${esc(db.uni.name)}</b></div>`;
+  $("#lCopy").textContent="Copyright © "+db.uni.name;
+}
+
+const persistStudent=debounce(async email=>{
+  const u=find(email);if(!u)return;
+  try{await api("/api/students/"+encodeURIComponent(email),{method:"PUT",body:JSON.stringify({name:u.name,roll:u.roll,program:u.program,from:u.from,to:u.to,courses:u.courses,timetable:u.timetable||[]})})}
+  catch(e){const b=$("#saveMsg");if(b){b.className="msg";b.textContent=e.message}}
+},500);
+const persistUni=debounce(async()=>{
+  try{await api("/api/uni",{method:"PUT",body:JSON.stringify(db.uni)})}
+  catch(e){const b=$("#uniMsg");if(b){b.className="msg";b.textContent=e.message}}
+},500);
+
+/* ---------- menus ---------- */
+const SMENU=[
+["Academic Calendar",[["offered","Offered Subjects"],["deptTT","Department TimeTable"],["current","Current Courses"],["stuTT","Student TimeTable"],["seb","Start Secure Exam Browser"]]],
+["Hostel",[["hostelCancel","Hostel Cancel"],["hostelAdm","Hostel Admission"],["hostelCom","Hostel Comments"]]],
+["Curriculum Design",[["thesis","Thesis Track"]]],
+["Results",[["dmc","View DMC"]]],
+["Admissions",[["clear","Student Clearance"],["info","Student Information"],["readm","Re-Admission Request"]]],
+["Reporting",[["reports","Reports"]]],
+["Student Services",[["svc","Student Services"],["req","Student Request"]]],
+["Course Surveys",[["svSub","Surveys For Subjects"],["svExit","Exit Survey"],["svUni","University Survey"],["elective","Elective Course Selection"]]],
+["Dues Management",[["profile","Student Profile"],["challan","Fee Challans"],["dues","Dues Summary"],["misc","Miscellaneous"],["covid","COVID-19 vaccination certificate"],["scholar","Apply Scholarship"]]]];
+const AMENU=[["Administration",[["students","Students"],["catalog","Course Catalog"],["university","University"]]]];
+const EXTRA=[["att","My Attendance"],["portal","Portal"],["website","Website"]];
+const menu=()=>isAdmin()?AMENU:SMENU;
+const flat=()=>menu().flatMap(g=>g[1]);
+
+function go(v){view=v;document.body.classList.remove("open");try{if(location.hash.slice(1)!==v)location.hash=v}catch(e){}render();window.scrollTo(0,0)}
+function render(){
+  const u=cur(),ad=isAdmin();
+  $("#who").textContent=u.name+" ▾";$("#dd").hidden=true;
+  const keys=flat().map(x=>x[0]).concat(ad?[]:EXTRA.map(x=>x[0]));
+  let v=view;const sub=ad&&(v==="edit"||v==="card")&&editing&&find(editing);
+  if(!keys.includes(v)&&!sub)v=keys[0];
+  view=v;const act=sub?"students":v,topAct=EXTRA.some(x=>x[0]===v)?v:"lms";
+  $("#topnav").innerHTML=`<button data-go="${keys[0]}" class="${topAct==="lms"?"on":""}">LMS</button>`+(ad?"":EXTRA.map(x=>`<button data-go="${x[0]}" class="${topAct===x[0]?"on":""}">${x[1]}</button>`).join(""));
+  $("#side").innerHTML=`<div class="sl">${mark()}</div>`+menu().map(g=>`<div class="gh">${g[0]}</div>`+g[1].map(i=>`<a href="#${i[0]}" data-go="${i[0]}" class="${i[0]===act?"on":""}">${i[1]}</a>`).join("")).join("")+`<div class="pw">Practice LMS</div>`;
+  $("#main").innerHTML=(V[v]||stub)(v);
+}
+window.addEventListener("hashchange",()=>{if(me){const v=location.hash.slice(1);if(v&&v!==view){view=v;render()}}});
+
+/* ---------- helpers for pages ---------- */
+const panel=(t,b)=>`<section class="panel"><h2>${t}</h2>${b}</section>`;
+const tbl=(hd,rows)=>`<div class="scroll"><table class="t"><thead><tr>${hd.map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>${rows.length?rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join(""):`<tr><td colspan="${hd.length}">Nothing to show yet.</td></tr>`}</tbody></table></div>`;
+const titleOf=k=>{const f=flat().concat(EXTRA).find(x=>x[0]===k);return f?f[1]:"Page"};
+const stub=k=>panel(esc(titleOf(k)),`<p>This section is a placeholder in the practice LMS. Add your own content here later.</p>`);
+const latest=u=>{const s=sems(u);return u.courses.filter(c=>(c.sem||"Unassigned")===s[s.length-1])};
+const gradeOpts=g=>Object.keys(GR).map(k=>`<option${k===g?" selected":""}>${k}</option>`).join("");
+
+function cardHtml(u,o){
+  o=o||{};const cs=o.cs||u.courses,{cg,cr}=calc(cs);
+  const rows=cs.filter(c=>c.name||c.credits).map(c=>`<tr><td>${esc(c.name||"Untitled course")}</td><td class="n">${esc(c.credits)}</td><td class="n">${esc(c.grade)}</td><td class="n">${GR[c.grade].toFixed(2)}</td></tr>`).join("");
+  const res=o.sem?`<div class="cg"><b>${cg.toFixed(2)}</b><span>SGPA out of 4.00</span></div><div><b>${cr}</b><span>Credit hours</span></div><div><b>${o.cum.toFixed(2)}</b><span>CGPA to date</span></div>`
+    :`<div class="cg"><b>${cg.toFixed(2)}</b><span>CGPA out of 4.00</span></div><div><b>${cr}</b><span>Credit hours</span></div><div><b style="font-size:17px;padding-top:6px">${cr?klass(cg):"\u2014"}</b><span>Classification</span></div>`;
+  return `<article class="card"><header>${db.uni.logo?`<img class="cardLogo" src="${db.uni.logo}" alt="University logo">`:""}<h3>${esc(db.uni.name)}</h3><p class="doc">${o.sem?"Detailed Marks Certificate, "+esc(o.sem):"Graduation Result Card"}</p></header>
+  <section class="who"><div><span>Name</span><b>${esc(u.name)}</b></div><div><span>Roll or registration no.</span><b>${esc(u.roll||"\u2014")}</b></div><div><span>Program</span><b>${esc(u.program||"\u2014")}</b></div><div><span>Session</span><b>${u.from||u.to?esc(u.from||"?")+" to "+esc(u.to||"?"):"\u2014"}</b></div></section>
+  <table><thead><tr><th>Course</th><th class="n">Credits</th><th class="n">Grade</th><th class="n">Points</th></tr></thead><tbody>${rows}</tbody></table>
+  <section class="result">${res}</section>
+  <footer><p>Issued on ${new Date().toLocaleDateString(undefined,{day:"numeric",month:"long",year:"numeric"})} by ${esc(db.uni.name)}.</p><p>Practice document from a demo LMS. Not an official transcript.</p></footer></article>`;
+}
+const printBar=back=>`<div class="actions noprint" style="margin:0 0 12px">${back?'<button class="ghost" data-act="back">Back to student</button>':""}<button class="blue" data-act="print">Print or save as PDF</button><span style="font-size:12px;color:var(--muted)">In its own browser tab this opens the print dialog. Inside Claude, use the artifact’s Export menu and choose PDF.</span></div>`;
+function tt(title){
+  const u=cur(),d=["Monday","Tuesday","Wednesday","Thursday","Friday"],t=["8:30 to 10:00","10:00 to 11:30","11:30 to 1:00","2:00 to 3:30"];
+  return panel(title,tbl(["Course","Day","Time","Room"],latest(u).map((c,i)=>[esc(c.name),d[i%5],t[i%4],"Room "+(101+i*3)])));
+}
+
+const V={
+  offered(){const o=OFF,so=a=>a.map(x=>`<option${x===o.sem||x===o.sub?" selected":""}>${x}</option>`).join("");
+    return `<section class="panel"><p class="hint">After subject registration, check the registered subjects in “Current Courses” option</p>
+    <div class="frm"><label>Semester</label><select data-off="sem"><option></option>${so(["Fall 2026","Spring 2027"])}</select><label>Offered Subjects</label><select data-off="sub"><option></option>${so(["CS-301 Compiler Construction","CS-312 Machine Learning","CS-325 Cloud Computing"])}</select></div>
+    <div style="text-align:center;margin:12px 0"><button class="red" data-act="loadOff">Load Offered Sections</button></div>
+    <p class="note">Note: The student may add or drop subjects within first one month of fall and spring semesters and within first week of summer semester. You will not be able to drop subject after expiry of this period.</p>
+    <div class="tab">Sections</div>${tbl(["Status","Subject Name","Section","Section Name","Faculty","Offered In","Class timing","Capacity","Semester"],o.rows)}</section>`},
+  deptTT(){return tt("Department TimeTable")},
+  stuTT(){const u=cur();
+    if(!u.timetable||!u.timetable.length)return tt("Student TimeTable");
+    return panel("Student TimeTable",tbl(["Day","Time","Course","Room"],u.timetable.map(s=>[esc(s.day),esc(s.time),esc(s.course),esc(s.room)])));
+  },
+  current(){const u=cur(),l=latest(u);return panel("Current Courses",tbl(["Subject","Semester","Credit hours","Status"],l.map(c=>[esc(c.name),esc(c.sem||""),esc(c.credits),"Registered"])))},
+  dmc(){const u=cur(),ss=sems(u);let sel=dmcSel;if(sel!=="grad"&&!ss.includes(sel))sel=ss[ss.length-1]||"grad";
+    const opts=ss.map(s=>`<option${s===sel?" selected":""}>${esc(s)}</option>`).join("")+`<option value="grad"${sel==="grad"?" selected":""}>Graduation result card (all semesters)</option>`;
+    let body;
+    if(sel==="grad")body=cardHtml(u);
+    else{const i=ss.indexOf(sel),cs=u.courses.filter(c=>(c.sem||"Unassigned")===sel),upto=u.courses.filter(c=>ss.indexOf(c.sem||"Unassigned")<=i);body=cardHtml(u,{cs,sem:sel,cum:calc(upto).cg})}
+    return `<section class="panel noprint"><h2>View DMC</h2><div class="frm"><label>Result</label><select data-dmc="1">${opts}</select></div></section>${printBar(false)}<div class="scroll">${body}</div>`},
+  profile(){const u=cur();return panel("Student Profile",`<div class="kv"><b>Name</b><span>${esc(u.name)}</span><b>Roll or registration no.</b><span>${esc(u.roll||"\u2014")}</span><b>Program</b><span>${esc(u.program||"\u2014")}</span><b>Session</b><span>${esc(u.from||"?")} to ${esc(u.to||"?")}</span><b>Email</b><span>${esc(u.email)}</span><b>Status</b><span>Active</span></div>`)},
+  info(){return V.profile()},
+  challan(){const u=cur();return panel("Fee Challans",tbl(["Challan no.","Semester","Amount (Rs.)","Status"],sems(u).map((s,i)=>["CH-"+esc((u.roll||"0").replace(/\W/g,""))+"-"+(i+1),esc(s),(45000+i*1500).toLocaleString(),"Paid"])))},
+  dues(){const u=cur(),t=sems(u).reduce((a,_,i)=>a+45000+i*1500,0);return panel("Dues Summary",`<div class="stats"><div><b>Rs. ${t.toLocaleString()}</b>Total billed</div><div><b>Rs. ${t.toLocaleString()}</b>Paid</div><div><b>Rs. 0</b>Pending</div></div>`)},
+  att(){const u=cur();return panel("My Attendance",tbl(["Subject","Lectures held","Attended","Percentage"],latest(u).map((c,i)=>{const hd=32,at=28+(i%5);return[esc(c.name),hd,at,Math.round(at/hd*100)+"%"]})))},
+  /* admin */
+  card(){return printBar(true)+`<div class="scroll">${cardHtml(find(editing))}</div>`},
+  students(){const st=db.users.filter(u=>u.role==="student");
+    return panel("Students",tbl(["Name","Roll no.","Email","CGPA",""],st.map(u=>[esc(u.name),esc(u.roll||""),esc(u.email),calc(u.courses).cg.toFixed(2),`<button class="ghost" data-act="manage" data-email="${esc(u.email)}">Manage</button>`])))+
+    panel("Add a student",`<div class="grid2"><label>Full name<input id="nName"></label><label>Roll no.<input id="nRoll"></label><label>Email (login)<input id="nEmail" type="email"></label><label>Password<input id="nPass" placeholder="At least 6 characters"></label><label>Program<input id="nProg" placeholder="BS Computer Science"></label><div class="grid2"><label>Session from<input id="nFrom" placeholder="2022"></label><label>Session to<input id="nTo" placeholder="2026"></label></div></div><p class="msg" id="addMsg" role="alert"></p><button class="blue" data-act="addStudent">Add student</button>`)},
+  edit(){const u=find(editing);return panel(esc(u.name),`<p style="margin:0 0 6px;color:var(--muted)">${esc(u.email)}, CGPA <b id="liveCg">${calc(u.courses).cg.toFixed(2)}</b></p><button class="link" data-go="students">Back to students</button>
+    <div class="grid2"><label>Full name<input data-u="name" value="${esc(u.name)}"></label><label>Roll no.<input data-u="roll" value="${esc(u.roll||"")}"></label><label>Program<input data-u="program" value="${esc(u.program||"")}"></label><div class="grid2"><label>Session from<input data-u="from" value="${esc(u.from||"")}"></label><label>Session to<input data-u="to" value="${esc(u.to||"")}"></label></div></div>`)+
+    panel("Courses and grades",`<div class="colhead"><span>Course</span><span>Semester</span><span>Credits</span><span>Grade</span><span></span></div>${u.courses.map((c,i)=>`<div class="course"><input data-ci="${i}" data-f="name" value="${esc(c.name)}" placeholder="Course title" aria-label="Course title"><input data-ci="${i}" data-f="sem" value="${esc(c.sem||"")}" placeholder="Fall 2022" aria-label="Semester"><input data-ci="${i}" data-f="credits" type="number" min="0" max="12" step="0.5" value="${esc(c.credits)}" aria-label="Credit hours"><select data-ci="${i}" data-f="grade" aria-label="Grade">${gradeOpts(c.grade)}</select><button class="x" data-act="delCourse" data-i="${i}" aria-label="Remove course">×</button></div>`).join("")}
+    <div class="actions"><button class="ghost" data-act="addCourse">Add blank course</button><button class="blue" data-act="preview">Preview result card</button></div>
+    ${db.catalog.length?`<div class="actions" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)"><select id="catPick" aria-label="Pick a course from the catalog" style="flex:1;min-width:160px"><option value="">Pick from catalog\u2026</option>${db.catalog.map(c=>`<option value="${esc(c.name)}|${c.credits}">${esc(c.name)} (${c.credits} cr)</option>`).join("")}</select><button class="ghost" data-act="addFromCatalog">Add</button></div>`:`<p style="color:var(--muted);font-size:13px;margin-top:10px">No courses in your catalog yet. Add some under Course Catalog to pick them here instead of retyping names.</p>`}`)+
+    panel("Weekly Timetable",`<p style="color:var(--muted);margin-top:0">This is what the student sees under Student TimeTable.</p><div class="colhead" style="grid-template-columns:110px 1fr 1fr 90px 34px"><span>Day</span><span>Time</span><span>Course</span><span>Room</span><span></span></div>${(u.timetable||[]).map((s,i)=>`<div class="course" style="grid-template-columns:110px 1fr 1fr 90px 34px"><select data-ti="${i}" data-tf="day" aria-label="Day">${["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"].map(d=>`<option${d===s.day?" selected":""}>${d}</option>`).join("")}</select><input data-ti="${i}" data-tf="time" value="${esc(s.time)}" placeholder="7:00 PM to 8:30 PM" aria-label="Time"><input data-ti="${i}" data-tf="course" value="${esc(s.course)}" placeholder="Course title" aria-label="Course"><input data-ti="${i}" data-tf="room" value="${esc(s.room)}" placeholder="Room" aria-label="Room"><button class="x" data-act="delSlot" data-i="${i}" aria-label="Remove slot">×</button></div>`).join("")}<div class="actions"><button class="ghost" data-act="addSlot">Add a class slot</button></div>`)+
+    panel("Account",`<label style="margin-top:0">Set a new password<input id="newPass" placeholder="At least 6 characters"></label><p class="msg" id="passMsg" role="alert"></p><div class="actions" style="margin-top:0"><button class="ghost" data-act="setPass">Update password</button><button class="dangerb" data-act="delStudent">Delete student</button></div>`)},
+  catalog(){return panel("Course Catalog",`<p style="color:var(--muted);margin-top:0">Add your university's courses here once, then pick them from a dropdown when editing any student \u2014 no retyping names.</p>`+
+    tbl(["Course","Credits",""],db.catalog.map(c=>[esc(c.name),esc(c.credits),`<button class="x" data-act="delCatCourse" data-name="${esc(c.name)}" aria-label="Remove ${esc(c.name)}">×</button>`])))+
+    panel("Add a course to the catalog",`<div class="grid2"><label>Course name<input id="catName" placeholder="Software Engineering"></label><label>Credit hours<input id="catCredits" type="number" min="0.5" max="12" step="0.5" value="3"></label></div><p class="msg" id="catMsg" role="alert"></p><button class="blue" data-act="addCatCourse">Add to catalog</button>`)},
+  university(){const b=db.uni;return panel("University branding",`<p style="color:var(--muted);margin-top:0">The name and logo appear on the login page, the sidebar and every result card.</p><div class="grid2"><label>University name<input data-b="name" value="${esc(b.name)}"></label><label>Tagline<input data-b="tagline" value="${esc(b.tagline||"")}"></label></div>
+    <div class="actions" style="align-items:flex-start;margin-top:16px"><div class="logoBox">${b.logo?`<img src="${b.logo}" alt="Logo preview">`:"No logo"}</div><div><label style="margin:0">Logo image<input id="logoFile" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml"></label>${b.logo?'<button class="link" data-act="logoRemove">Remove logo</button>':""}<p class="msg" id="logoMsg" role="alert" style="min-height:0"></p></div></div>`)+
+    panel("Demo data",`<p style="color:var(--muted);margin-top:0">Everything is stored in this browser only. Reset brings back the sample university and accounts.</p><button class="dangerb" data-act="resetDemo">Reset demo data</button>`)}
+};
+/* ---------- events ---------- */
+document.addEventListener("click",async e=>{
+  const t=e.target.closest("[data-go],[data-act]");
+  if(!e.target.closest(".user"))$("#dd")&&($("#dd").hidden=true);
+  if(!t)return;
+  if(t.tagName==="A")e.preventDefault();
+  if(t.dataset.go){go(t.dataset.go);return}
+  const a=t.dataset.act,u=editing?find(editing):null;
+  if(a==="noop")return;
+  if(a==="reset"){const m=$("#loginMsg");m.className="msg";m.textContent="Ask the registrar’s office (admin account) to reset your password.";return}
+  if(a==="logout")logout();
+  else if(a==="menu")$("#dd").hidden=!$("#dd").hidden;
+  else if(a==="side")document.body.classList.toggle("open");
+  else if(a==="print")window.print();
+  else if(a==="back")go("edit");
+  else if(a==="preview")go("card");
+  else if(a==="loadOff"){OFF.rows=OFF.sub&&OFF.sem?["A","B"].map((s,i)=>["Open",esc(OFF.sub.slice(8)),s,esc(OFF.sub.slice(0,6)+"-"+s),"Dr. Sample Faculty","Main Campus",["Mon, Wed 9:00 to 10:30","Tue, Thu 11:00 to 12:30"][i],40,esc(OFF.sem)]):[];render()}
+  else if(a==="manage"){editing=t.dataset.email;go("edit")}
+  else if(a==="addCourse"){u.courses.push({name:"",sem:"",credits:3,grade:"A"});render();persistStudent(editing)}
+  else if(a==="delCourse"){u.courses.splice(+t.dataset.i,1);render();persistStudent(editing)}
+  else if(a==="addSlot"){if(!u.timetable)u.timetable=[];u.timetable.push({day:"Monday",time:"7:00 PM to 8:30 PM",course:"",room:""});render();persistStudent(editing)}
+  else if(a==="delSlot"){u.timetable.splice(+t.dataset.i,1);render();persistStudent(editing)}
+  else if(a==="addFromCatalog"){
+    const sel=$("#catPick");if(!sel||!sel.value)return;
+    const[name,credits]=sel.value.split("|");
+    u.courses.push({name,credits:Number(credits),sem:"",grade:"A"});render();persistStudent(editing);
+  }
+  else if(a==="addCatCourse"){
+    const name=$("#catName").value.trim(),credits=Number($("#catCredits").value),m=$("#catMsg");
+    if(!name){m.textContent="Enter a course name.";return}
+    if(!(credits>0&&credits<=12)){m.textContent="Credits must be between 0 and 12.";return}
+    try{db.catalog=await api("/api/courses",{method:"POST",body:JSON.stringify({name,credits})});render()}
+    catch(e){m.textContent=e.message}
+  }
+  else if(a==="delCatCourse"){
+    try{db.catalog=await api("/api/courses/"+encodeURIComponent(t.dataset.name),{method:"DELETE"});render()}
+    catch(e){alert(e.message)}
+  }
+  else if(a==="addStudent"){
+    const g=id=>$(id).value.trim(),m=$("#addMsg"),em=g("#nEmail").toLowerCase();
+    if(!g("#nName"))return m.textContent="Enter the student’s full name.";
+    if(!/^\S+@\S+\.\S+$/.test(em))return m.textContent="Enter a valid email address.";
+    if(g("#nPass").length<6)return m.textContent="Password must be at least 6 characters.";
+    m.className="msg";m.textContent="Adding…";
+    try{
+      const rec=await api("/api/students",{method:"POST",body:JSON.stringify({name:g("#nName"),roll:g("#nRoll"),email:em,password:g("#nPass"),program:g("#nProg"),from:g("#nFrom"),to:g("#nTo")})});
+      db.users.push(rec);editing=em;go("edit");
+    }catch(e){m.textContent=e.message}
+  }
+  else if(a==="setPass"){
+    const p=$("#newPass").value.trim(),m=$("#passMsg");
+    if(p.length<6){m.className="msg";return m.textContent="Password must be at least 6 characters."}
+    try{await api("/api/students/"+encodeURIComponent(editing)+"/password",{method:"PUT",body:JSON.stringify({password:p})});
+      $("#newPass").value="";m.className="msg ok";m.textContent="Password updated.";
+    }catch(e){m.className="msg";m.textContent=e.message}
+  }
+  else if(a==="delStudent"||a==="resetDemo"){
+    if(t.dataset.armed!=="1"){t.dataset.armed="1";t.textContent="Click again to confirm";return}
+    try{
+      if(a==="delStudent"){await api("/api/students/"+encodeURIComponent(editing),{method:"DELETE"});db.users=db.users.filter(x=>x.email!==editing);editing=null;go("students")}
+      else{await api("/api/reset",{method:"POST"});logout()}
+    }catch(e){alert(e.message)}
+  }
+  else if(a==="logoRemove"){db.uni.logo="";render();persistUni()}
+});
+$("#main").addEventListener("input",e=>{
+  const t=e.target,d=t.dataset;
+  if(d.u){find(editing)[d.u]=t.value;persistStudent(editing)}
+  else if(d.ci!==undefined){const u=find(editing);u.courses[+d.ci][d.f]=d.f==="credits"?Number(t.value):t.value;$("#liveCg").textContent=calc(u.courses).cg.toFixed(2);persistStudent(editing)}
+  else if(d.ti!==undefined){const u=find(editing);u.timetable[+d.ti][d.tf]=t.value;persistStudent(editing)}
+  else if(d.b){db.uni[d.b]=t.value;persistUni()}
+});
+$("#main").addEventListener("change",e=>{
+  const t=e.target;
+  if(t.dataset.off){OFF[t.dataset.off]=t.value;return}
+  if(t.dataset.dmc){dmcSel=t.value;render();return}
+  if(t.id!=="logoFile")return;
+  const f=t.files[0],m=$("#logoMsg");if(!f)return;
+  if(f.size>4*1024*1024){m.textContent="Choose an image under 4 MB.";return}
+  const rd=new FileReader();rd.onerror=()=>m.textContent="Could not read that file.";
+  rd.onload=()=>{const im=new Image();im.onerror=()=>m.textContent="That file is not a usable image.";
+    im.onload=()=>{const s=Math.min(1,360/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.width*s));c.height=Math.max(1,Math.round(im.height*s));c.getContext("2d").drawImage(im,0,0,c.width,c.height);db.uni.logo=c.toDataURL("image/png");render();persistUni()};im.src=rd.result};
+  rd.readAsDataURL(f);
+});
+$("#loginBtn").onclick=login;
+["#email","#password"].forEach(s=>$(s).addEventListener("keydown",e=>{if(e.key==="Enter")login()}));
+
+(async()=>{
+  const token=localStorage.getItem(TOKEN_KEY);
+  if(token){
+    try{const user=await api("/api/me");await loadSession(user);start();return}
+    catch(e){localStorage.removeItem(TOKEN_KEY)}
+  }
+  try{db.uni=await api("/api/uni")}catch(e){}
+  brandLogin();
+  $("#login").hidden=false;
+})();
+</script>
+</body>
+</html>
