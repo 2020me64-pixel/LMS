@@ -212,7 +212,7 @@ route("PUT", "/api/uni", async (req, params, b) => {
   return { status: 200, body: db.uni };
 });
 route("GET", "/api/courses", async (req) => {
-  requireAdmin(req);
+  requireAuth(req); // any logged-in user (admin or student) can read the catalog; only admins can change it
   return { status: 200, body: db.catalog };
 });
 route("POST", "/api/courses", async (req, params, b) => {
