@@ -27,7 +27,7 @@ function verifyPw(pw, stored) {
 
 /* ---------- data ---------- */
 function seedData() {
-  const C = (sem, list) => list.map(x => ({ name: x[0], credits: x[1], grade: x[2], sem }));
+  const C = (sem, list) => list.map(x => ({ name: x[0], credits: x[1], grade: x[2], sem, teacher: x[3] || "" }));
   return {
     uni: { name: "UET Lahore — Student Practice Portal", tagline: "Learning Management System", logo: "" },
     catalog: [
@@ -53,14 +53,14 @@ function seedData() {
           { day: "Saturday", time: "7:00 PM to 8:30 PM", course: "Professional Practices", room: "Room 204" }
         ],
         courses: [].concat(
-          C("Fall 2022", [["Programming Fundamentals", 4, "A"], ["Calculus I", 3, "B+"]]),
-          C("Spring 2023", [["Discrete Mathematics", 3, "A-"], ["Object Oriented Programming", 4, "A"]]),
-          C("Fall 2023", [["Data Structures", 4, "A"], ["Linear Algebra", 3, "B"]]),
-          C("Spring 2024", [["Database Systems", 3, "B"], ["Computer Organization", 3, "B+"]]),
-          C("Fall 2024", [["Operating Systems", 3, "B+"], ["Computer Networks", 3, "A-"]]),
-          C("Spring 2025", [["Software Engineering", 3, "A"], ["Artificial Intelligence", 3, "A-"]]),
-          C("Fall 2025", [["Web Engineering", 3, "A"], ["Final Year Project I", 3, "A-"]]),
-          C("Spring 2026", [["Final Year Project II", 3, "A-"], ["Professional Practices", 2, "A"]])
+          C("Fall 2022", [["Programming Fundamentals", 4, "A", "Ume Habiba"], ["Calculus I", 3, "B+", "Rubina Siddique"]]),
+          C("Spring 2023", [["Discrete Mathematics", 3, "A-", "Dr. Ali Ovais"], ["Object Oriented Programming", 4, "A", "Ume Habiba"]]),
+          C("Fall 2023", [["Data Structures", 4, "A", "Shabbir Hussain"], ["Linear Algebra", 3, "B", "Rubina Siddique"]]),
+          C("Spring 2024", [["Database Systems", 3, "B", "Dr. Hafiz Zahid Nabi"], ["Computer Organization", 3, "B+", "Omar Imtiaz"]]),
+          C("Fall 2024", [["Operating Systems", 3, "B+", "Dr. Ali Ovais"], ["Computer Networks", 3, "A-", "Omar Imtiaz"]]),
+          C("Spring 2025", [["Software Engineering", 3, "A", "Dr. Syed Wasim Hassan Zubair"], ["Artificial Intelligence", 3, "A-", "Dr. Ali Ovais"]]),
+          C("Fall 2025", [["Web Engineering", 3, "A", "Ahmed Naveed"], ["Final Year Project I", 3, "A-", "Dr. Hafiz Zahid Nabi"]]),
+          C("Spring 2026", [["Final Year Project II", 3, "A-", "Dr. Hafiz Zahid Nabi"], ["Professional Practices", 2, "A", "Shabbir Hussain"]])
         )
       }
     ]
@@ -181,7 +181,7 @@ route("PUT", "/api/students/:email", async (req, params, b) => {
   const u = db.users.find(x => x.email === em && x.role === "student");
   if (!u) return { status: 404, body: { error: "Student not found." } };
   ["name", "roll", "program", "from", "to"].forEach(k => { if (k in b) u[k] = b[k]; });
-  if (Array.isArray(b.courses)) u.courses = b.courses.map(c => ({ name: String(c.name || ""), credits: Number(c.credits) || 0, grade: c.grade || "F", sem: String(c.sem || "") }));
+  if (Array.isArray(b.courses)) u.courses = b.courses.map(c => ({ name: String(c.name || ""), credits: Number(c.credits) || 0, grade: c.grade || "F", sem: String(c.sem || ""), teacher: String(c.teacher || "") }));
   if (Array.isArray(b.timetable)) u.timetable = b.timetable.map(s => ({ day: String(s.day || "Monday"), time: String(s.time || ""), course: String(s.course || ""), room: String(s.room || "") }));
   await saveDb();
   return { status: 200, body: publicUser(u) };
