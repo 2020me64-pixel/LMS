@@ -24,12 +24,20 @@ function verifyPw(pw, stored) {
     return crypto.timingSafeEqual(Buffer.from(h, "hex"), Buffer.from(hash, "hex"));
   } catch (e) { return false; }
 }
+function hashAnswer(a) { return hashPw(String(a || "").trim().toLowerCase()); }
+function verifyAnswer(a, stored) { return verifyPw(String(a || "").trim().toLowerCase(), stored); }
+function newId() { return crypto.randomBytes(6).toString("hex"); }
 
 /* ---------- data ---------- */
 function seedData() {
   const C = (sem, list) => list.map(x => ({ name: x[0], credits: x[1], grade: x[2], sem, teacher: x[3] || "" }));
   return {
     uni: { name: "UET Lahore — Student Practice Portal", tagline: "Learning Management System", logo: "" },
+    calendar: [
+      { id: newId(), date: "2027-01-05", title: "Spring 2026 result announcement", note: "Final results will be visible under View DMC." },
+      { id: newId(), date: "2027-01-19", title: "Last date to submit scholarship applications", note: "Apply under Apply Scholarship before the deadline." },
+      { id: newId(), date: "2027-02-02", title: "Mid-term exams begin", note: "Check Student TimeTable for your exact schedule." }
+    ],
     catalog: [
       { name: "Programming Fundamentals", credits: 4 }, { name: "Calculus I", credits: 3 },
       { name: "Discrete Mathematics", credits: 3 }, { name: "Object Oriented Programming", credits: 4 },
@@ -44,6 +52,7 @@ function seedData() {
       {
         email: "ali@uni.edu", pass: hashPw("student123"), role: "student", name: "Ali Raza",
         roll: "BSCS-22-014", program: "BS Computer Science", from: "2022", to: "2026",
+        security: { question: "What is your roll number?", answerHash: hashAnswer("BSCS-22-014") },
         timetable: [
           { day: "Monday", time: "7:00 PM to 8:30 PM", course: "Final Year Project II", room: "Room 204" },
           { day: "Tuesday", time: "7:00 PM to 8:30 PM", course: "Professional Practices", room: "Room 204" },
@@ -95,6 +104,7 @@ function publicUser(u) {
   if (!u) return null;
   if (u.role === "admin") return { email: u.email, role: "admin", name: u.name };
   const { pass, ...rest } = u;
+  if (rest.security) rest.security = { question: rest.security.question }; // never expose the answer hash
   return rest;
 }
 function getAuthUser(req) {
@@ -239,6 +249,55 @@ route("POST", "/api/reset", async (req) => {
   return { status: 200, body: { ok: true } };
 });
 
+/* ---------- academic calendar ---------- */
+route("GET", "/api/calendar", async (req) => {
+  requireAuth(req); // any logged-in user can read it; only admins can change it
+  const sorted = [...db.calendar].sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+  return { status: 200, body: sorted };
+});
+route("POST", "/api/calendar", async (req, params, b) => {
+  requireAdmin(req);
+  const date = (b.date || "").trim(), title = (b.title || "").trim(), note = (b.note || "").trim();
+  if (!date) return { status: 400, body: { error: "Enter a date." } };
+  if (!title) return { status: 400, body: { error: "Enter a title." } };
+  db.calendar.push({ id: newId(), date, title, note });
+  await saveDb();
+  return { status: 200, body: db.calendar };
+});
+route("DELETE", "/api/calendar/:id", async (req, params) => {
+  requireAdmin(req);
+  db.calendar = db.calendar.filter(e => e.id !== params.id);
+  await saveDb();
+  return { status: 200, body: db.calendar };
+});
+
+/* ---------- self-service account security ---------- */
+route("PUT", "/api/me/security", async (req, params, b) => {
+  const u = requireAuth(req);
+  const question = (b.question || "").trim(), answer = (b.answer || "").trim();
+  if (!question) return { status: 400, body: { error: "Enter a security question." } };
+  if (!answer) return { status: 400, body: { error: "Enter an answer." } };
+  u.security = { question, answerHash: hashAnswer(answer) };
+  await saveDb();
+  return { status: 200, body: { ok: true } };
+});
+route("POST", "/api/forgot/question", async (req, params, b) => {
+  const em = (b.email || "").trim().toLowerCase();
+  const u = db.users.find(x => x.email === em);
+  if (!u || !u.security) return { status: 404, body: { error: "No security question is set for that email. Ask your admin to reset your password instead." } };
+  return { status: 200, body: { question: u.security.question } };
+});
+route("POST", "/api/forgot/reset", async (req, params, b) => {
+  const em = (b.email || "").trim().toLowerCase();
+  const u = db.users.find(x => x.email === em);
+  if (!u || !u.security) return { status: 404, body: { error: "No security question is set for that email." } };
+  if (!verifyAnswer(b.answer, u.security.answerHash)) return { status: 401, body: { error: "That answer doesn't match. Try again." } };
+  if (!b.newPassword || b.newPassword.length < 6) return { status: 400, body: { error: "Password must be at least 6 characters." } };
+  u.pass = hashPw(b.newPassword);
+  await saveDb();
+  return { status: 200, body: { ok: true } };
+});
+
 /* ---------- server ---------- */
 const server = http.createServer(async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -269,6 +328,7 @@ const server = http.createServer(async (req, res) => {
 (async () => {
   db = await loadDb();
   if (!Array.isArray(db.catalog)) db.catalog = [];
+  if (!Array.isArray(db.calendar)) db.calendar = [];
   db.users.forEach(u => { if (u.role === "student" && !Array.isArray(u.timetable)) u.timetable = []; });
   server.listen(PORT, () => console.log("LMS server running on port " + PORT + (mongoCol ? " (using MongoDB)" : " (using local data.json)")));
 })().catch(e => { console.error("Failed to start:", e.message); process.exit(1); });
