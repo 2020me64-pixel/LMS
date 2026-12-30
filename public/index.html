@@ -108,12 +108,23 @@ table.t{width:100%;border-collapse:collapse}
 
 <div id="login" hidden>
   <div class="lbar"><div class="brandrow" id="lBrand"></div><span class="ham" aria-hidden="true">☰</span></div>
-  <div class="lform">
+  <div class="lform" id="lformLogin">
     <label for="email" style="margin-top:0">Email</label><input id="email" type="email" autocomplete="username">
     <label for="password">Password</label><input id="password" type="password" autocomplete="current-password">
     <p class="msg" id="loginMsg" role="alert"></p>
     <div class="actions" style="justify-content:space-between"><button id="loginBtn" class="blue">Log in</button><button class="link" data-act="reset">Reset Password</button></div>
-
+  </div>
+  <div class="lform" id="lformReset" hidden>
+    <label for="rEmail" style="margin-top:0">Email</label><input id="rEmail" type="email" autocomplete="username">
+    <div class="actions"><button class="ghost" data-act="rGetQuestion">Get my security question</button></div>
+    <div id="rQBlock" hidden>
+      <p style="font-weight:bold;margin:14px 0 0" id="rQuestion"></p>
+      <label for="rAnswer">Your answer</label><input id="rAnswer">
+      <label for="rNewPass">New password</label><input id="rNewPass" placeholder="At least 6 characters">
+      <div class="actions"><button class="blue" data-act="rSubmit">Set new password</button></div>
+    </div>
+    <p class="msg" id="resetMsg" role="alert"></p>
+    <div class="actions"><button class="link" data-act="rBack">Back to log in</button></div>
   </div>
   <div class="lfoot"><a href="#help" data-act="noop">LMS Help Center</a><a href="#news" data-act="noop">News</a><div>✉ lms@uni.edu</div><div style="margin-top:14px;color:var(--muted)" id="lCopy"></div><div style="margin-top:4px;color:var(--muted);font-size:12px">Not attached with official UET portal, for this student's use case only.</div></div>
 </div>
@@ -132,7 +143,7 @@ const GR={"A+":4,"A":4,"A-":3.67,"B+":3.33,"B":3,"B-":2.67,"C+":2.33,"C":2,"C-":
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const TOKEN_KEY="lms:token";
-let db={uni:{name:"University",tagline:"",logo:""},users:[],catalog:[]},me=null,editing=null,view="",dmcSel="";
+let db={uni:{name:"University",tagline:"",logo:""},users:[],catalog:[],calendar:[]},me=null,editing=null,view="",dmcSel="";
 const OFF={sem:"",sub:"",rows:[]};
 
 /* ---------- API client ---------- */
@@ -167,6 +178,7 @@ async function loadSession(user){
     db.users=[user];
   }
   try{db.catalog=await api("/api/courses")}catch(e){db.catalog=[]}
+  try{db.calendar=await api("/api/calendar")}catch(e){db.calendar=[]}
 }
 async function login(){
   const email=$("#email").value.trim().toLowerCase(),password=$("#password").value,m=$("#loginMsg");
@@ -185,7 +197,7 @@ function logout(){
   api("/api/logout",{method:"POST"}).catch(()=>{});
   localStorage.removeItem(TOKEN_KEY);
   me=null;editing=null;db.users=[];
-  $("#app").hidden=true;$("#login").hidden=false;brandLogin();
+  $("#app").hidden=true;$("#login").hidden=false;$("#lformReset").hidden=true;$("#lformLogin").hidden=false;brandLogin();
 }
 const mark=()=>db.uni.logo?`<img class="logo" src="${db.uni.logo}" alt="">`:`<div class="badge" aria-hidden="true">${esc((db.uni.name||"U").trim().charAt(0).toUpperCase())}</div>`;
 function brandLogin(){
@@ -205,7 +217,7 @@ const persistUni=debounce(async()=>{
 
 /* ---------- menus ---------- */
 const SMENU=[
-["Academic Calendar",[["offered","Offered Subjects"],["deptTT","Department TimeTable"],["current","Current Courses"],["stuTT","Student TimeTable"],["seb","Start Secure Exam Browser"]]],
+["Academic Calendar",[["acadcal","Academic Calendar"],["offered","Offered Subjects"],["deptTT","Department TimeTable"],["current","Current Courses"],["stuTT","Student TimeTable"],["seb","Start Secure Exam Browser"]]],
 ["Hostel",[["hostelCancel","Hostel Cancel"],["hostelAdm","Hostel Admission"],["hostelCom","Hostel Comments"]]],
 ["Curriculum Design",[["thesis","Thesis Track"]]],
 ["Results",[["dmc","View DMC"]]],
@@ -214,7 +226,7 @@ const SMENU=[
 ["Student Services",[["svc","Student Services"],["req","Student Request"]]],
 ["Course Surveys",[["svSub","Surveys For Subjects"],["svExit","Exit Survey"],["svUni","University Survey"],["elective","Elective Course Selection"]]],
 ["Dues Management",[["profile","Student Profile"],["challan","Fee Challans"],["dues","Dues Summary"],["misc","Miscellaneous"],["scholar","Apply Scholarship"]]]];
-const AMENU=[["Administration",[["students","Students"],["catalog","Course Catalog"],["university","University"]]]];
+const AMENU=[["Administration",[["students","Students"],["catalog","Course Catalog"],["acadcal","Academic Calendar"],["university","University"]]]];
 const EXTRA=[["att","My Attendance"],["portal","Portal"],["website","Website"]];
 const menu=()=>isAdmin()?AMENU:SMENU;
 const flat=()=>menu().flatMap(g=>g[1]);
@@ -268,6 +280,18 @@ function cardHtml(u,o){
   <footer><p>Issued on ${new Date().toLocaleDateString(undefined,{day:"numeric",month:"long",year:"numeric"})} by ${esc(db.uni.name)}.</p><p>Practice document from a demo LMS. Not an official transcript.</p></footer></article>`;
 }
 const printBar=back=>`<div class="actions noprint" style="margin:0 0 12px">${back?'<button class="ghost" data-act="back">Back to student</button>':""}<button class="blue" data-act="print">Print or save as PDF</button><span style="font-size:12px;color:var(--muted)">In its own browser tab this opens the print dialog. Inside Claude, use the artifact’s Export menu and choose PDF.</span></div>`;
+function gpaChart(labels,vals){
+  if(labels.length<2)return "";
+  const W=600,H=170,padL=34,padR=14,padT=16,padB=36;
+  const innerW=W-padL-padR,innerH=H-padT-padB;
+  const x=i=>padL+innerW*i/(labels.length-1);
+  const y=v=>padT+innerH*(1-v/4);
+  const pts=vals.map((v,i)=>`${x(i)},${y(v)}`).join(" ");
+  const grid=[0,1,2,3,4].map(v=>`<line x1="${padL}" y1="${y(v)}" x2="${W-padR}" y2="${y(v)}" stroke="#ddd" stroke-width="1"/><text x="${padL-6}" y="${y(v)+4}" font-size="10" fill="#999" text-anchor="end">${v}</text>`).join("");
+  const xlabels=labels.map((l,i)=>`<text x="${x(i)}" y="${H-10}" font-size="9" fill="#999" text-anchor="middle">${esc(l.length>10?l.slice(0,9)+"\u2026":l)}</text>`).join("");
+  const dots=vals.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="3.5" fill="#337ab7"/><text x="${x(i)}" y="${y(v)-8}" font-size="10" fill="#337ab7" text-anchor="middle" font-weight="bold">${v.toFixed(2)}</text>`).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="GPA trend chart" style="width:100%;height:auto;max-width:620px;display:block;margin:0 auto"><g>${grid}<polyline points="${pts}" fill="none" stroke="#337ab7" stroke-width="2"/>${dots}${xlabels}</g></svg>`;
+}
 function tt(title){
   const u=cur(),d=["Monday","Tuesday","Wednesday","Thursday","Friday"],t=["8:30 to 10:00","10:00 to 11:30","11:30 to 1:00","2:00 to 3:30"];
   return panel(title,tbl(["Course","Day","Time","Room"],latest(u).map((c,i)=>[esc(c.name),d[i%5],t[i%4],"Room "+(101+i*3)])));
@@ -281,6 +305,13 @@ const V={
     <div style="text-align:center;margin:12px 0"><button class="red" data-act="loadOff">Load Offered Sections</button></div>
     <p class="note">Note: The student may add or drop subjects within first one month of fall and spring semesters and within first week of summer semester. You will not be able to drop subject after expiry of this period.</p>
     <div class="tab">Sections</div>${tbl(["Status","Subject Name","Section","Section Name","Faculty","Offered In","Class timing","Capacity","Semester"],o.rows)}</section>`},
+  acadcal(){
+    const rows=db.calendar.map(e=>[esc(e.date),esc(e.title),esc(e.note||"")].concat(isAdmin()?[`<button class="x" data-act="delCalEvent" data-id="${esc(e.id)}" aria-label="Remove event">×</button>`]:[]));
+    const hd=["Date","Title","Note"].concat(isAdmin()?[""]:[]);
+    if(!isAdmin())return panel("Academic Calendar",tbl(hd,rows));
+    return panel("Academic Calendar",`<p style="color:var(--muted);margin-top:0">Students see these dates under Academic Calendar.</p>${tbl(hd,rows)}`)+
+      panel("Add an event",`<div class="grid2"><label>Date<input id="calDate" type="date"></label><label>Title<input id="calTitle" placeholder="Mid-term exams begin"></label></div><label>Note (optional)<input id="calNote" placeholder="Check Student TimeTable for your schedule"></label><p class="msg" id="calMsg" role="alert"></p><button class="blue" data-act="addCalEvent">Add event</button>`)
+  },
   deptTT(){return tt("Department TimeTable")},
   stuTT(){const u=cur();
     if(!u.timetable||!u.timetable.length)return tt("Student TimeTable");
@@ -289,8 +320,13 @@ const V={
   current(){const u=cur(),l=latest(u);return panel("Current Courses",tbl(["Subject","Semester","Credit hours","Status"],l.map(c=>[esc(c.name),esc(c.sem||""),esc(c.credits),"Registered"])))},
   dmc(){const u=cur();
     const rows=u.courses.map(c=>[esc(c.sem||"Unassigned"),esc(c.name||"Untitled course"),esc(c.teacher||"\u2014"),Number(c.credits).toFixed(2),(GR[c.grade]*c.credits).toFixed(1),esc(c.grade),"Confirmed"]);
-    return `<section class="panel"><h2>Student DMC</h2><div class="kv" style="margin-top:10px"><b>Registration No</b><span>${esc(u.roll||"\u2014")}</span><b>Student Name</b><span>${esc((u.name||"").toUpperCase())}</span></div></section>${printBar(false)}<div class="scroll">${tbl(["Semester name","Subject Name","Teacher name","CH","GP","Grade","Status"],rows)}</div>`},
-  profile(){const u=cur();return panel("Student Profile",`<div class="kv"><b>Name</b><span>${esc(u.name)}</span><b>Roll or registration no.</b><span>${esc(u.roll||"\u2014")}</span><b>Program</b><span>${esc(u.program||"\u2014")}</span><b>Session</b><span>${esc(u.from||"?")} to ${esc(u.to||"?")}</span><b>Email</b><span>${esc(u.email)}</span><b>Status</b><span>Active</span></div>`)},
+    const labels=sems(u),vals=labels.map(s=>calc(u.courses.filter(c=>(c.sem||"Unassigned")===s)).cg);
+    const chart=gpaChart(labels,vals);
+    return `<section class="panel"><h2>Student DMC</h2><div class="kv" style="margin-top:10px"><b>Registration No</b><span>${esc(u.roll||"\u2014")}</span><b>Student Name</b><span>${esc((u.name||"").toUpperCase())}</span></div></section>`+
+    (chart?panel("GPA Trend",chart):"")+
+    `${printBar(false)}<div class="scroll">${tbl(["Semester name","Subject Name","Teacher name","CH","GP","Grade","Status"],rows)}</div>`},
+  profile(){const u=cur();return panel("Student Profile",`<div class="kv"><b>Name</b><span>${esc(u.name)}</span><b>Roll or registration no.</b><span>${esc(u.roll||"\u2014")}</span><b>Program</b><span>${esc(u.program||"\u2014")}</span><b>Session</b><span>${esc(u.from||"?")} to ${esc(u.to||"?")}</span><b>Email</b><span>${esc(u.email)}</span><b>Status</b><span>Active</span></div>`)+
+    panel("Forgot-password security question",`<p style="color:var(--muted);margin-top:0">Set this so you can reset your own password from the login page, without needing the admin.</p>${u.security?`<p style="margin:0">Current question: <b>${esc(u.security.question)}</b></p>`:'<p style="color:var(--muted);margin:0">No question set yet.</p>'}<label>Question<input id="secQ" value="${u.security?esc(u.security.question):""}" placeholder="What is your roll number?"></label><label>Answer<input id="secA" placeholder="Re-enter your answer to save"></label><p class="msg" id="secMsg" role="alert"></p><button class="ghost" data-act="saveSecurity" style="margin-top:10px">Save</button>`)},
   info(){return V.profile()},
   challan(){const u=cur();return panel("Fee Challans",tbl(["Challan no.","Semester","Amount (Rs.)","Status"],sems(u).map((s,i)=>["CH-"+esc((u.roll||"0").replace(/\W/g,""))+"-"+(i+1),esc(s),(45000+i*1500).toLocaleString(),"Paid"])))},
   dues(){const u=cur(),t=sems(u).reduce((a,_,i)=>a+45000+i*1500,0);return panel("Dues Summary",`<div class="stats"><div><b>Rs. ${t.toLocaleString()}</b>Total billed</div><div><b>Rs. ${t.toLocaleString()}</b>Paid</div><div><b>Rs. 0</b>Pending</div></div>`)},
@@ -323,7 +359,24 @@ document.addEventListener("click",async e=>{
   if(t.dataset.go){go(t.dataset.go);return}
   const a=t.dataset.act,u=editing?find(editing):null;
   if(a==="noop")return;
-  if(a==="reset"){const m=$("#loginMsg");m.className="msg";m.textContent="Ask the registrar’s office (admin account) to reset your password.";return}
+  if(a==="reset"){$("#lformLogin").hidden=true;$("#lformReset").hidden=false;$("#rQBlock").hidden=true;$("#resetMsg").textContent="";$("#rEmail").value=$("#email").value;return}
+  if(a==="rBack"){$("#lformReset").hidden=true;$("#lformLogin").hidden=false;$("#resetMsg").textContent="";return}
+  if(a==="rGetQuestion"){
+    const em=$("#rEmail").value.trim().toLowerCase(),m=$("#resetMsg");m.className="msg";m.textContent="";
+    if(!/^\S+@\S+\.\S+$/.test(em)){m.textContent="Enter a valid email address.";return}
+    try{const r=await api("/api/forgot/question",{method:"POST",body:JSON.stringify({email:em})});$("#rQuestion").textContent=r.question;$("#rQBlock").hidden=false}
+    catch(e){$("#rQBlock").hidden=true;m.textContent=e.message}
+  }
+  else if(a==="rSubmit"){
+    const em=$("#rEmail").value.trim().toLowerCase(),answer=$("#rAnswer").value,newPassword=$("#rNewPass").value,m=$("#resetMsg");
+    m.className="msg";
+    if(newPassword.length<6){m.textContent="Password must be at least 6 characters.";return}
+    try{
+      await api("/api/forgot/reset",{method:"POST",body:JSON.stringify({email:em,answer,newPassword})});
+      m.className="msg ok";m.textContent="Password updated. You can log in now.";
+      setTimeout(()=>{$("#lformReset").hidden=true;$("#lformLogin").hidden=false;$("#email").value=em;$("#password").value="";$("#password").focus()},1200);
+    }catch(e){m.textContent=e.message}
+  }
   if(a==="logout")logout();
   else if(a==="menu")$("#dd").hidden=!$("#dd").hidden;
   else if(a==="side")document.body.classList.toggle("open");
@@ -350,6 +403,28 @@ document.addEventListener("click",async e=>{
   }
   else if(a==="delCatCourse"){
     try{db.catalog=await api("/api/courses/"+encodeURIComponent(t.dataset.name),{method:"DELETE"});render()}
+    catch(e){alert(e.message)}
+  }
+  else if(a==="saveSecurity"){
+    const question=$("#secQ").value.trim(),answer=$("#secA").value.trim(),m=$("#secMsg");
+    m.className="msg";
+    if(!question){m.textContent="Enter a security question.";return}
+    if(!answer){m.textContent="Enter an answer to save.";return}
+    try{
+      await api("/api/me/security",{method:"PUT",body:JSON.stringify({question,answer})});
+      cur().security={question};render();
+      const m2=$("#secMsg");if(m2){m2.className="msg ok";m2.textContent="Saved.";}
+    }catch(e){m.textContent=e.message}
+  }
+  else if(a==="addCalEvent"){
+    const date=$("#calDate").value,title=$("#calTitle").value.trim(),note=$("#calNote").value.trim(),m=$("#calMsg");
+    if(!date){m.textContent="Pick a date.";return}
+    if(!title){m.textContent="Enter a title.";return}
+    try{db.calendar=await api("/api/calendar",{method:"POST",body:JSON.stringify({date,title,note})});render()}
+    catch(e){m.textContent=e.message}
+  }
+  else if(a==="delCalEvent"){
+    try{db.calendar=await api("/api/calendar/"+encodeURIComponent(t.dataset.id),{method:"DELETE"});render()}
     catch(e){alert(e.message)}
   }
   else if(a==="addStudent"){
