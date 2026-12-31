@@ -232,7 +232,8 @@ route("POST", "/api/courses", async (req, params, b) => {
   if (!name) return { status: 400, body: { error: "Enter a course name." } };
   if (!(credits > 0 && credits <= 12)) return { status: 400, body: { error: "Credits must be a number between 0 and 12." } };
   if (db.catalog.some(c => c.name.toLowerCase() === name.toLowerCase())) return { status: 400, body: { error: "That course is already in the catalog." } };
-  db.catalog.push({ name, credits });
+  const semester = (b.semester || "").trim();
+  db.catalog.push({ name, credits, semester });
   await saveDb();
   return { status: 200, body: db.catalog };
 });
@@ -328,6 +329,7 @@ const server = http.createServer(async (req, res) => {
 (async () => {
   db = await loadDb();
   if (!Array.isArray(db.catalog)) db.catalog = [];
+  db.catalog.forEach(c => { if (c.semester === undefined) c.semester = ""; });
   if (!Array.isArray(db.calendar)) db.calendar = [];
   db.users.forEach(u => { if (u.role === "student" && !Array.isArray(u.timetable)) u.timetable = []; });
   server.listen(PORT, () => console.log("LMS server running on port " + PORT + (mongoCol ? " (using MongoDB)" : " (using local data.json)")));
